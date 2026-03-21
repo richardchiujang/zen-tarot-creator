@@ -29,7 +29,7 @@ export default function Generator() {
       const ai = new GoogleGenAI({ apiKey: process.env.NEXT_PUBLIC_GEMINI_API_KEY });
       
       const response = await ai.models.generateContent({
-        model: 'gemini-2.5-flash-image',
+        model: 'gemma-3-27b-it',
         contents: {
           parts: [
             {
