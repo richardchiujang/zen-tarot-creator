@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState } from 'react';
-import { GoogleGenAI } from "@google/genai";
+import { callGemini } from '@/lib/gemini-client';
 import { Sparkles, Scroll, RefreshCw, AlertCircle, Image as ImageIcon } from 'lucide-react';
 import { motion, AnimatePresence } from "motion/react";
 import Image from 'next/image';
@@ -29,8 +29,6 @@ export default function Divination() {
       setResult(selectedHexagram);
 
       // 2. Call Gemini for interpretation
-      const ai = new GoogleGenAI({ apiKey: process.env.NEXT_PUBLIC_GEMINI_API_KEY });
-      
       const prompt = `
         User Question: "${question}"
         
@@ -50,11 +48,9 @@ export default function Divination() {
         請務必使用「現代日常語法」來進行解說，讓內容淺顯易懂，貼近生活。
       `;
 
-      const response = await ai.models.generateContent({
+      const response = await callGemini({
         model: 'gemma-3-27b-it',  // gemini-3-flash-preview
-        contents: {
-          parts: [{ text: prompt }],
-        },
+        prompt,
       });
 
       const text = response.text;
