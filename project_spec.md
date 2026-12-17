@@ -54,13 +54,18 @@
  應用程式需設定下列環境變數以存取 Google Gemini API：
 
  ```env
- NEXT_PUBLIC_GEMINI_API_KEY=your_gemini_api_key_here
+ GEMINI_API_KEY=your_gemini_api_key_here
  ```
+
+ 金鑰只在伺服器端使用（`app/api/gemini/route.ts`），前端元件透過 `/api/gemini` 呼叫。請勿加上 `NEXT_PUBLIC_` 前綴，否則金鑰會被打包進瀏覽器程式碼。
 
  ## 6. 目錄結構
  ```
  /
  ├── app/
+ │   ├── api/
+ │   │   └── gemini/
+ │   │       └── route.ts         # 伺服器端 Gemini 代理（持有 API 金鑰）
  │   ├── components/
  │   │   ├── Divination.tsx       # 易經占卜主功能元件
  │   │   ├── Generator.tsx        # （選用）通用影像生成元件

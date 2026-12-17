@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState } from 'react';
-import { GoogleGenAI } from "@google/genai";
+import { callGemini } from '@/lib/gemini-client';
 import { ChevronLeft, ChevronRight, Download, Wand2, RefreshCw, AlertCircle } from 'lucide-react';
 import Image from 'next/image';
 
@@ -100,31 +100,15 @@ export default function IChingGenerator() {
     setIsGenerating(true);
     setError(null);
     try {
-      const ai = new GoogleGenAI({ apiKey: process.env.NEXT_PUBLIC_GEMINI_API_KEY });
-      
-      const response = await ai.models.generateContent({
+      const response = await callGemini({
         model: 'gemini-2.5-flash-image',
-        contents: {
-          parts: [{ text: fullPrompt }],
-        },
+        prompt: fullPrompt,
       });
 
-      let foundImage = false;
-      if (response.candidates?.[0]?.content?.parts) {
-        for (const part of response.candidates[0].content.parts) {
-          if (part.inlineData) {
-            const base64EncodeString = part.inlineData.data;
-            const imageUrl = `data:image/png;base64,${base64EncodeString}`;
-            setGeneratedImageUrl(imageUrl);
-            foundImage = true;
-            break;
-          }
-        }
-      }
-      
-      if (!foundImage) {
+      if (!response.image) {
         throw new Error("No image generated. Please try again.");
       }
+      setGeneratedImageUrl(`data:image/png;base64,${response.image}`);
     } catch (err: any) {
       console.error("Generation error:", err);
       setError(err.message || "Failed to generate image");

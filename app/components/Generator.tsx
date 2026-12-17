@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { GoogleGenAI } from "@google/genai";
+import { callGemini } from "@/lib/gemini-client";
 import { motion, AnimatePresence } from "motion/react";
 import { Wand2, Sparkles, AlertCircle, RefreshCw } from "lucide-react";
 import TarotCard from "./TarotCard";
@@ -26,35 +26,15 @@ export default function Generator() {
     setError(null);
     
     try {
-      const ai = new GoogleGenAI({ apiKey: process.env.NEXT_PUBLIC_GEMINI_API_KEY });
-      
-      const response = await ai.models.generateContent({
+      const response = await callGemini({
         model: 'gemma-3-27b-it',
-        contents: {
-          parts: [
-            {
-              text: STYLE_PROMPT + prompt,
-            },
-          ],
-        },
+        prompt: STYLE_PROMPT + prompt,
       });
 
-      let foundImage = false;
-      if (response.candidates?.[0]?.content?.parts) {
-        for (const part of response.candidates[0].content.parts) {
-          if (part.inlineData) {
-            const base64EncodeString = part.inlineData.data;
-            const imageUrl = `data:image/png;base64,${base64EncodeString}`;
-            setImage(imageUrl);
-            foundImage = true;
-            break;
-          }
-        }
-      }
-      
-      if (!foundImage) {
+      if (!response.image) {
         throw new Error("No image generated. Please try a different prompt.");
       }
+      setImage(`data:image/png;base64,${response.image}`);
       
       // Switch to edit mode after successful generation if desired, or stay in generate
       // But user might want to edit immediately.
@@ -73,45 +53,20 @@ export default function Generator() {
     setError(null);
 
     try {
-      const ai = new GoogleGenAI({ apiKey: process.env.NEXT_PUBLIC_GEMINI_API_KEY });
-      
       // Extract base64 data from the current image URL
       const base64Data = image.split(",")[1];
-      
-      const response = await ai.models.generateContent({
+
+      const response = await callGemini({
         model: 'gemini-2.5-flash-image',
-        contents: {
-          parts: [
-            {
-              inlineData: {
-                data: base64Data,
-                mimeType: "image/png",
-              },
-            },
-            {
-              text: editPrompt,
-            },
-          ],
-        },
+        prompt: editPrompt,
+        image: { data: base64Data, mimeType: "image/png" },
       });
 
-      let foundImage = false;
-      if (response.candidates?.[0]?.content?.parts) {
-        for (const part of response.candidates[0].content.parts) {
-          if (part.inlineData) {
-            const base64EncodeString = part.inlineData.data;
-            const imageUrl = `data:image/png;base64,${base64EncodeString}`;
-            setImage(imageUrl);
-            foundImage = true;
-            setEditPrompt(""); // Clear edit prompt on success
-            break;
-          }
-        }
-      }
-
-      if (!foundImage) {
+      if (!response.image) {
         throw new Error("No image generated from edit. Please try again.");
       }
+      setImage(`data:image/png;base64,${response.image}`);
+      setEditPrompt(""); // Clear edit prompt on success
 
     } catch (err: any) {
       console.error("Edit error:", err);
